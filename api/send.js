@@ -1,24 +1,48 @@
-// api/send.js
+import { kv } from '@vercel/kv';
+
 export default async function handler(req, res) {
-  // Разрешаем только POST-запросы
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
-  // Vercel автоматически парсит JSON-тело запроса в req.body[reference:3]
-  const { name, email, phone, guests, date, time, message } = req.body || {};
+  const { name, email, phone, guests, date, time, tableId, message } = req.body || {};
 
-  // Простая валидация на сервере (фронту не доверяем)
-  if (!name || !email || !guests || !date || !time) {
-    return res.status(400).json({ message: 'Пожалуйста, заполните все обязательные поля' });
+  if (!name || !email || !guests || !date || !time || !tableId) {
+    return res.status(400).json({ message: 'Заполните все обязательные поля' });
   }
 
+  // Проверка занятости: любая бронь на дату = стол занят на весь день
+  const key = `bookings:${date}`;
+  const bookings = (await kv.get(key)) || [];
+  const isTaken = bookings.some(b => b.tableId === tableId);
+
+  if (isTaken) {
+    return res.status(409).json({ message: 'Этот стол уже забронирован на выбранную дату' });
+  }
+
+  // Сохраняем бронь
+  const newBooking = {
+    tableId,
+    name,
+    email,
+    phone: phone || null,
+    guests,
+    date,
+    time,
+    message: message || null,
+    createdAt: new Date().toISOString(),
+  };
+  bookings.push(newBooking);
+  await kv.set(key, bookings);
+
+  // Отправляем в Telegram
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
+  const tableLabel = `№${String(tableId).replace('T', '')}`;
 
-  // Формируем текст сообщения для менеджера
   const text = `
-🍽️ *Новая бронь столика*
+🍽️ *Новая бронь*
+🪑 Стол: ${tableLabel}
 👤 Имя: ${name}
 📧 Email: ${email}
 📞 Телефон: ${phone || '—'}
@@ -29,26 +53,19 @@ export default async function handler(req, res) {
   `.trim();
 
   try {
-    const tgResponse = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const tgRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: text,
-        parse_mode: 'Markdown',
-      }),
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'Markdown' }),
     });
-
-    if (!tgResponse.ok) {
-      // Если Telegram вернул ошибку, логируем её для отладки
-      const errorData = await tgResponse.json();
-      console.error('Telegram API error:', errorData);
-      return res.status(502).json({ message: 'Не удалось отправить бронь. Попробуйте позже.' });
+    if (!tgRes.ok) {
+      console.error('Telegram error:', await tgRes.text());
+      // Бронь уже сохранена — не откатываем, просто предупреждаем
+      return res.status(200).json({ ok: true, warning: 'Telegram недоступен' });
     }
-
-    return res.status(200).json({ ok: true, message: 'Бронь успешно отправлена!' });
-  } catch (error) {
-    console.error('Server error:', error);
-    return res.status(500).json({ message: 'Внутренняя ошибка сервера' });
+  } catch (e) {
+    console.error('Telegram request failed:', e);
   }
+
+  return res.status(200).json({ ok: true, message: 'Бронь создана!' });
 }

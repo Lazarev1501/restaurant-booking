@@ -3,71 +3,368 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Бронирование столика — Ресторан "Уют"</title>
+  <title>Бронирование столика — Ресторан «Уют»</title>
   <style>
-    /* ... твои стили для лендинга ... */
-    body { font-family: sans-serif; background: #f9f9f9; padding: 2rem; }
-    form { max-width: 500px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-    label { display: block; margin-top: 1rem; }
-    input, textarea { width: 100%; padding: 0.5rem; margin-top: 0.25rem; box-sizing: border-box; }
-    button { margin-top: 1.5rem; padding: 0.75rem 1.5rem; background: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
-    button:disabled { opacity: 0.6; }
-    #status { margin-top: 1rem; font-weight: bold; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, system-ui, sans-serif;
+      background: #f9f5ef;
+      margin: 0;
+      padding: 2rem 1rem;
+      color: #3a2c1a;
+    }
+    h1 { text-align: center; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { text-align: center; color: #8b6f47; margin-bottom: 2rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    @media (min-width: 900px) {
+      .layout { grid-template-columns: 1.2fr 1fr; }
+    }
+
+    /* --- Карта зала --- */
+    .hall-wrap h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8b6f47; margin-bottom: 1rem; }
+    .hall {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #f5ede1;
+      border: 3px solid #8b6f47;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .windows {
+      position: absolute;
+      top: 0;
+      left: 25%;
+      right: 20%;
+      height: 4%;
+      display: flex;
+      gap: 4%;
+      justify-content: space-around;
+    }
+    .window {
+      flex: 1;
+      background: linear-gradient(180deg, #a8d8ea, #e8f6fa);
+      border: 2px solid #6b8fa3;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .restroom {
+      position: absolute;
+      top: 9%;
+      left: 9%;
+      width: 9%;
+      aspect-ratio: 1.2;
+      transform: translate(-50%, -50%);
+      background: #ece5d9;
+      border: 1px dashed #b8a889;
+      color: #a89b87;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .bar {
+      position: absolute;
+      top: 50%;
+      left: 92%;
+      width: 7%;
+      height: 60%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(90deg, #6b4423, #8b6f47);
+      border-radius: 4px;
+      color: #fff;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      letter-spacing: 0.1em;
+    }
+
+    .entrance {
+      position: absolute;
+      top: 97%;
+      left: 50%;
+      width: 14%;
+      height: 8%;
+      transform: translate(-50%, -50%);
+      background: #8b6f47;
+      color: #fff;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .table {
+      position: absolute;
+      width: 7%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #6b4423;
+      color: #6b4423;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .table:hover:not(.booked) { transform: translate(-50%, -50%) scale(1.1); }
+    .table.selected {
+      background: #4a90e2;
+      color: #fff;
+      border-color: #2c5aa0;
+    }
+    .table.booked {
+      background: #d9534f;
+      color: #fff;
+      border-color: #a94442;
+      cursor: not-allowed;
+    }
+    .table.booked:hover { transform: translate(-50%, -50%); }
+
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: #6b5a3e;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+    .dot.free { background: #fff; border: 2px solid #6b4423; }
+    .dot.selected { background: #4a90e2; }
+    .dot.booked { background: #d9534f; }
+
+    /* --- Форма --- */
+    form {
+      background: #fff;
+      padding: 1.75rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(107, 68, 35, 0.08);
+    }
+    form h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8b6f47; margin: 0 0 1rem; }
+    label { display: block; margin-top: 0.9rem; font-size: 0.9rem; }
+    input, textarea {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      margin-top: 0.25rem;
+      border: 1px solid #d8c9a9;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus { outline: 2px solid #b89465; outline-offset: 1px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    button[type=submit] {
+      margin-top: 1.25rem;
+      width: 100%;
+      padding: 0.8rem;
+      background: #6b4423;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button[type=submit]:disabled { opacity: 0.6; cursor: wait; }
+    #status { margin-top: 1rem; font-weight: 600; min-height: 1.2em; }
+    .hint { font-size: 0.8rem; color: #8b6f47; margin-top: 0.5rem; }
+    .selected-info { margin-top: 0.5rem; font-size: 0.9rem; color: #4a90e2; font-weight: 600; }
   </style>
 </head>
 <body>
 
-  <h1 style="text-align: center;">Забронировать столик</h1>
+  <h1>Ресторан «Уют»</h1>
+  <p class="subtitle">Забронируйте столик — мы перезвоним для подтверждения</p>
 
-  <form id="booking-form">
-    <label>Имя *<input type="text" name="name" required /></label>
-    <label>Email *<input type="email" name="email" required /></label>
-    <label>Телефон<input type="tel" name="phone" /></label>
-    <label>Количество гостей *<input type="number" name="guests" min="1" required /></label>
-    <label>Дата *<input type="date" name="date" required /></label>
-    <label>Время *<input type="time" name="time" required /></label>
-    <label>Сообщение<textarea name="message" rows="3"></textarea></label>
-    <button type="submit" id="submit-btn">Отправить бронь</button>
-    <div id="status"></div>
-  </form>
+  <div class="layout">
+    <section class="hall-wrap">
+      <h2>Карта зала</h2>
+      <div class="hall" id="hall">
+        <div class="windows">
+          <div class="window"></div>
+          <div class="window"></div>
+          <div class="window"></div>
+        </div>
+        <div class="restroom" title="Санузел">WC</div>
+        <div class="bar">БАР</div>
+        <div class="entrance">ВХОД</div>
+
+        <div class="table" data-id="T1" style="left:22%; top:32%;">1</div>
+        <div class="table" data-id="T2" style="left:38%; top:32%;">2</div>
+        <div class="table" data-id="T3" style="left:54%; top:32%;">3</div>
+        <div class="table" data-id="T4" style="left:22%; top:54%;">4</div>
+        <div class="table" data-id="T5" style="left:38%; top:54%;">5</div>
+        <div class="table" data-id="T6" style="left:54%; top:54%;">6</div>
+        <div class="table" data-id="T7" style="left:30%; top:76%;">7</div>
+        <div class="table" data-id="T8" style="left:46%; top:76%;">8</div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot free"></i>свободен</span>
+        <span><i class="dot selected"></i>выбран</span>
+        <span><i class="dot booked"></i>занят</span>
+      </div>
+    </section>
+
+    <form id="booking-form">
+      <h2>Данные брони</h2>
+
+      <label>Дата *
+        <input type="date" name="date" id="date-input" required />
+      </label>
+      <label>Время *
+        <input type="time" name="time" required />
+      </label>
+
+      <label>Стол *
+        <div id="selected-table" class="selected-info">не выбран — кликните по столу на карте</div>
+      </label>
+
+      <label>Имя *
+        <input type="text" name="name" required />
+      </label>
+      <label>Email *
+        <input type="email" name="email" required />
+      </label>
+      <div class="row">
+        <label>Телефон
+          <input type="tel" name="phone" />
+        </label>
+        <label>Гостей *
+          <input type="number" name="guests" min="1" max="20" required />
+        </label>
+      </div>
+      <label>Сообщение
+        <textarea name="message" rows="2"></textarea>
+      </label>
+
+      <button type="submit" id="submit-btn">Забронировать</button>
+      <div id="status"></div>
+      <p class="hint">Занятость стола показывается для выбранной даты. После выбора даты занятые столы подсвечиваются красным.</p>
+    </form>
+  </div>
 
   <script>
     const form = document.getElementById('booking-form');
-    const submitBtn = document.getElementById('submit-btn');
+    const dateInput = document.getElementById('date-input');
     const statusDiv = document.getElementById('status');
+    const submitBtn = document.getElementById('submit-btn');
+    const selectedInfo = document.getElementById('selected-table');
 
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault(); // Останавливаем стандартную отправку формы
+    let currentDate = null;
+    let selectedTableId = null;
 
-      submitBtn.disabled = true;
-      statusDiv.textContent = 'Отправляем...';
+    function setStatus(text, color) {
+      statusDiv.textContent = text;
+      statusDiv.style.color = color;
+    }
 
-      // Собираем данные из формы в объект
-      const formData = new FormData(form);
-      const data = Object.fromEntries(formData.entries());
+    function clearSelection() {
+      selectedTableId = null;
+      document.querySelectorAll('.table').forEach(t => t.classList.remove('selected'));
+      selectedInfo.textContent = 'не выбран — кликните по столу на карте';
+    }
+
+    async function loadBookings(date) {
+      clearSelection();
+      document.querySelectorAll('.table').forEach(t => t.classList.remove('booked'));
 
       try {
-        // Отправляем POST-запрос на нашу serverless-функцию
-        const response = await fetch('/api/send', {
+        const res = await fetch(`/api/bookings?date=${encodeURIComponent(date)}`);
+        if (!res.ok) throw new Error('Не удалось загрузить брони');
+        const { bookings } = await res.json();
+
+        bookings.forEach(b => {
+          const el = document.querySelector(`.table[data-id="${b.tableId}"]`);
+          if (el) el.classList.add('booked');
+        });
+
+        if (bookings.length > 0) {
+          setStatus(`На ${date} занято столов: ${bookings.length}`, '#8b6f47');
+        } else {
+          setStatus(`На ${date} все столы свободны`, '#2f8f4e');
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus('Ошибка загрузки броней: ' + err.message, '#d9534f');
+      }
+    }
+
+    dateInput.addEventListener('change', () => {
+      currentDate = dateInput.value;
+      if (currentDate) loadBookings(currentDate);
+    });
+
+    document.querySelectorAll('.table').forEach(t => {
+      t.addEventListener('click', () => {
+        if (t.classList.contains('booked')) return;
+        if (!currentDate) {
+          setStatus('Сначала выберите дату', '#d9534f');
+          return;
+        }
+        document.querySelectorAll('.table').forEach(x => x.classList.remove('selected'));
+        t.classList.add('selected');
+        selectedTableId = t.dataset.id;
+        selectedInfo.textContent = `Стол №${t.dataset.id.replace('T', '')}`;
+        setStatus('', '');
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!selectedTableId) {
+        setStatus('Выберите стол на карте', '#d9534f');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      setStatus('Отправляем...', '#8b6f47');
+
+      const fd = new FormData(form);
+      const data = Object.fromEntries(fd.entries());
+      data.tableId = selectedTableId;
+
+      try {
+        const res = await fetch('/api/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Ошибка');
 
-        const result = await response.json();
+        setStatus(`✅ ${result.message || 'Бронь создана!'}`, '#2f8f4e');
+        form.reset();
+        clearSelection();
 
-        if (!response.ok) {
-          throw new Error(result.message || 'Произошла ошибка');
+        if (currentDate) {
+          // Перезагружаем брони, чтобы стол сразу покраснел
+          await loadBookings(currentDate);
         }
-
-        // Успех
-        statusDiv.textContent = result.message || '✅ Бронь отправлена! Мы свяжемся с вами.';
-        statusDiv.style.color = 'green';
-        form.reset(); // Очищаем форму
-      } catch (error) {
-        // Ошибка
-        statusDiv.textContent = '❌ ' + error.message;
-        statusDiv.style.color = 'red';
+      } catch (err) {
+        setStatus('❌ ' + err.message, '#d9534f');
       } finally {
         submitBtn.disabled = false;
       }
