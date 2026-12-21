@@ -3,7 +3,13 @@
   "version": "2.2.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@vercel/kv": "^3.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
   }
 }

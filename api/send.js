@@ -1,5 +1,13 @@
 import { kv } from '@vercel/kv';
 
+const ALLOWED_TABLES = new Set(Array.from({ length: 25 }, (_, i) => `T${i + 1}`));
+const ALLOWED_TIMES = new Set();
+for (let h = 12; h <= 22; h++) {
+  ALLOWED_TIMES.add(`${String(h).padStart(2, '0')}:00`);
+  ALLOWED_TIMES.add(`${String(h).padStart(2, '0')}:30`);
+}
+ALLOWED_TIMES.add('23:00');
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method Not Allowed' });
@@ -11,7 +19,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ message: 'Заполните все обязательные поля' });
   }
 
-  // Проверка занятости: любая бронь на дату = стол занят на весь день
+  if (!ALLOWED_TABLES.has(tableId)) {
+    return res.status(400).json({ message: 'Некорректный номер стола' });
+  }
+
+  if (!ALLOWED_TIMES.has(time)) {
+    return res.status(400).json({ message: 'Бронь доступна только на :00 или :30 (с 12:00 до 23:00)' });
+  }
+
   const key = `bookings:${date}`;
   const bookings = (await kv.get(key)) || [];
   const isTaken = bookings.some(b => b.tableId === tableId);
@@ -20,7 +35,6 @@ export default async function handler(req, res) {
     return res.status(409).json({ message: 'Этот стол уже забронирован на выбранную дату' });
   }
 
-  // Сохраняем бронь
   const newBooking = {
     tableId,
     name,
@@ -35,13 +49,12 @@ export default async function handler(req, res) {
   bookings.push(newBooking);
   await kv.set(key, bookings);
 
-  // Отправляем в Telegram
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
-  const tableLabel = `№${String(tableId).replace('T', '')}`;
+  const tableLabel = `№${tableId.replace('T', '')}`;
 
   const text = `
-🍽️ *Новая бронь*
+🍽️ *Новая бронь — Дом, в котором*
 🪑 Стол: ${tableLabel}
 👤 Имя: ${name}
 📧 Email: ${email}
@@ -60,7 +73,6 @@ export default async function handler(req, res) {
     });
     if (!tgRes.ok) {
       console.error('Telegram error:', await tgRes.text());
-      // Бронь уже сохранена — не откатываем, просто предупреждаем
       return res.status(200).json({ ok: true, warning: 'Telegram недоступен' });
     }
   } catch (e) {
