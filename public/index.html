@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Бронирование столика — Ресторан "Уют"</title>
+  <style>
+    /* ... твои стили для лендинга ... */
+    body { font-family: sans-serif; background: #f9f9f9; padding: 2rem; }
+    form { max-width: 500px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    label { display: block; margin-top: 1rem; }
+    input, textarea { width: 100%; padding: 0.5rem; margin-top: 0.25rem; box-sizing: border-box; }
+    button { margin-top: 1.5rem; padding: 0.75rem 1.5rem; background: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
+    #status { margin-top: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h1 style="text-align: center;">Забронировать столик</h1>
+
+  <form id="booking-form">
+    <label>Имя *<input type="text" name="name" required /></label>
+    <label>Email *<input type="email" name="email" required /></label>
+    <label>Телефон<input type="tel" name="phone" /></label>
+    <label>Количество гостей *<input type="number" name="guests" min="1" required /></label>
+    <label>Дата *<input type="date" name="date" required /></label>
+    <label>Время *<input type="time" name="time" required /></label>
+    <label>Сообщение<textarea name="message" rows="3"></textarea></label>
+    <button type="submit" id="submit-btn">Отправить бронь</button>
+    <div id="status"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById('booking-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const statusDiv = document.getElementById('status');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); // Останавливаем стандартную отправку формы
+
+      submitBtn.disabled = true;
+      statusDiv.textContent = 'Отправляем...';
+
+      // Собираем данные из формы в объект
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        // Отправляем POST-запрос на нашу serverless-функцию
+        const response = await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || 'Произошла ошибка');
+        }
+
+        // Успех
+        statusDiv.textContent = result.message || '✅ Бронь отправлена! Мы свяжемся с вами.';
+        statusDiv.style.color = 'green';
+        form.reset(); // Очищаем форму
+      } catch (error) {
+        // Ошибка
+        statusDiv.textContent = '❌ ' + error.message;
+        statusDiv.style.color = 'red';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
